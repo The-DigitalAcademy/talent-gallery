@@ -1,4 +1,6 @@
 import React from "react";
+import Link from "next/link";
+import { LogOut } from "lucide-react";
 import { MOCK_CANDIDATE_USER } from "@/components/candidate/navigation-data";
 
 export default function CandidateSettingsPage() {
@@ -41,6 +43,16 @@ export default function CandidateSettingsPage() {
             <span className="size-1.5 rounded-full bg-[#D91B24]" />
             <span>{MOCK_CANDIDATE_USER.statusLabel}</span>
           </div>
+        </div>
+
+        <div className="border-t border-slate-100 pt-6">
+          <Link
+            href="/candidate/login"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md text-xs font-semibold text-[#C8102E] bg-[#FCE8E8]/60 hover:bg-[#FCE8E8] transition"
+          >
+            <LogOut className="size-3.5" />
+            <span>Sign out of Candidate Portal</span>
+          </Link>
         </div>
       </div>
     </div>

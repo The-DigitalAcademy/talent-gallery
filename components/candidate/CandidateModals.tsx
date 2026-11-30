@@ -4,8 +4,10 @@ import React, { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import {
   AlertTriangle,
+  Check,
   ChevronDown,
   Code2,
+  Copy,
   GripVertical,
   Search,
   SquareUserRound,
@@ -60,7 +62,10 @@ export interface EndorsementItem {
   facilitatorName: string;
   organisation: string;
   relationship: string;
-  statement: string;
+  email?: string;
+  statement?: string;
+  status?: "submitted" | "pending";
+  shareableLink?: string;
   feedback?: string;
 }
 
@@ -1468,7 +1473,7 @@ export function EditEducationModal({
   );
 }
 
-/* 9. Edit / Add Endorsement Modal */
+/* 9. Edit / Add Endorsement Modal (Shareable Link Workflow) */
 export function EditEndorsementModal({
   endorsement,
   isNew = false,
@@ -1484,16 +1489,34 @@ export function EditEndorsementModal({
 }) {
   const [form, setForm] = useState<EndorsementItem>(endorsement);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [copied, setCopied] = useState(false);
+
+  // Generate or preserve the shareable link for this endorser
+  const slug = (form.facilitatorName.trim() || "endorser")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
+  const shareableUrl =
+    form.shareableLink || `https://talent.shaper.co.za/endorse/${slug}-${form.id.replace("end-", "")}`;
+
+  const handleCopyLink = async () => {
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(shareableUrl);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    }
+  };
 
   const handleSave = () => {
     const nextErrors: Record<string, string> = {};
     if (!form.facilitatorName.trim())
-      nextErrors.facilitatorName = "Facilitator name is required.";
+      nextErrors.facilitatorName = "Endorser name is required.";
     if (!form.organisation.trim())
       nextErrors.organisation = "Organisation is required.";
-    if (form.statement.trim().length < 20)
-      nextErrors.statement =
-        "Please provide an endorsement statement (min. 20 characters).";
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -1504,20 +1527,21 @@ export function EditEndorsementModal({
       ...form,
       facilitatorName: form.facilitatorName.trim(),
       organisation: form.organisation.trim(),
-      statement: form.statement.trim(),
+      shareableLink: shareableUrl,
+      status: form.statement?.trim() ? "submitted" : "pending",
     });
     onClose();
   };
 
   return (
-    <ModalOverlay onClose={onClose} maxWidth="max-w-[540px]">
+    <ModalOverlay onClose={onClose} maxWidth="max-w-[560px]">
       <div className="bg-[#F6F5FA] px-6 py-5 border-b border-slate-100 flex items-start justify-between">
         <div>
           <h2 className="text-lg font-extrabold text-[#02183B]">
-            {isNew ? "Add endorsement" : "Edit endorsement"}
+            {isNew ? "Request endorsement" : "Endorsement request details"}
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Manage the facilitator statement displayed on your profile.
+            Endorsers write and submit their own statements using your shareable link.
           </p>
         </div>
         <button
@@ -1545,10 +1569,18 @@ export function EditEndorsementModal({
           </div>
         )}
 
+        {/* Informational Guidance Callout */}
+        <div className="bg-[#F0F5FA] border border-[#D5E3F0] rounded-lg p-3.5 text-xs text-[#02183B] leading-relaxed">
+          <p className="font-semibold mb-1">How endorsements work:</p>
+          <p className="text-slate-600">
+            Candidates do not write their own endorsement statement. Share the link below with your facilitator, mentor, or manager so they can write and verify their statement directly.
+          </p>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label className="block text-xs font-bold text-slate-900 mb-1.5">
-              Facilitator name
+              Endorser / Facilitator name
             </label>
             <input
               type="text"
@@ -1581,46 +1613,97 @@ export function EditEndorsementModal({
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-slate-900 mb-1.5">
-            Relationship
-          </label>
-          <div className="relative">
-            <select
-              value={form.relationship}
-              onChange={(e) =>
-                setForm({ ...form, relationship: e.target.value })
-              }
-              className="w-full appearance-none bg-[#F4F5F8] border border-slate-200/80 rounded-md px-3.5 py-2.5 pr-9 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#02183B]"
-            >
-              <option value="Facilitator">Facilitator</option>
-              <option value="Technical Mentor">Technical Mentor</option>
-              <option value="Program Manager">Program Manager</option>
-            </select>
-            <ChevronDown className="size-4 text-slate-500 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label className="block text-xs font-bold text-slate-900 mb-1.5">
+              Relationship / Role
+            </label>
+            <div className="relative">
+              <select
+                value={form.relationship}
+                onChange={(e) =>
+                  setForm({ ...form, relationship: e.target.value })
+                }
+                className="w-full appearance-none bg-[#F4F5F8] border border-slate-200/80 rounded-md px-3.5 py-2.5 pr-9 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#02183B]"
+              >
+                <option value="Program Manager">Program Manager</option>
+                <option value="Facilitator">Facilitator</option>
+                <option value="Technical Mentor">Technical Mentor</option>
+                <option value="Engineering Manager">Engineering Manager</option>
+                <option value="Colleague / Peer">Colleague / Peer</option>
+              </select>
+              <ChevronDown className="size-4 text-slate-500 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-900 mb-1.5">
+              Endorser email (optional)
+            </label>
+            <input
+              type="email"
+              value={form.email || ""}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              placeholder="e.g. kabelo@shaper.co.za"
+              className="w-full bg-[#F4F5F8] border border-slate-200/80 rounded-md px-3.5 py-2.5 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#02183B]"
+            />
           </div>
         </div>
 
+        {/* Shareable Link Box */}
         <div>
           <label className="block text-xs font-bold text-slate-900 mb-1.5">
-            Endorsement statement
+            Shareable endorsement link
           </label>
-          <textarea
-            rows={4}
-            value={form.statement}
-            onChange={(e) => {
-              setForm({ ...form, statement: e.target.value });
-              setErrors((p) => ({ ...p, statement: "" }));
-            }}
-            placeholder="Write or paste the facilitator endorsement statement..."
-            className="w-full bg-[#F4F5F8] border border-slate-200/80 rounded-md p-3.5 text-xs text-slate-700 placeholder:text-slate-400 leading-relaxed focus:outline-none focus:ring-1 focus:ring-[#02183B]"
-          />
-          <FieldError message={errors.statement} />
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              readOnly
+              value={shareableUrl}
+              className="flex-1 bg-[#F4F5F8] border border-slate-200/80 rounded-md px-3.5 py-2.5 text-xs text-slate-700 select-all font-mono text-[11px]"
+            />
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="inline-flex items-center gap-1.5 bg-[#02183B] hover:bg-[#052659] text-white px-3.5 py-2.5 rounded-md text-xs font-bold shrink-0 cursor-pointer transition"
+            >
+              {copied ? (
+                <>
+                  <Check className="size-3.5 text-emerald-400" />
+                  <span>Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="size-3.5" />
+                  <span>Copy Link</span>
+                </>
+              )}
+            </button>
+          </div>
+          <p className="text-[11px] text-slate-500 mt-1">
+            Send this link to your endorser. When they complete the form, their statement will appear on your profile.
+          </p>
         </div>
 
-        <div className="bg-[#F4F5F8] rounded-md px-3.5 py-2.5 text-[11px] text-slate-500">
-          Confirm any changes to the statement with your facilitator before
-          saving.
+        {/* Statement Status (Read-only if submitted) */}
+        <div>
+          <label className="block text-xs font-bold text-slate-900 mb-1.5">
+            Endorsement statement (from endorser)
+          </label>
+          {form.statement?.trim() ? (
+            <div className="bg-slate-50 border border-slate-200/90 rounded-md p-3.5 text-xs text-slate-700 italic leading-relaxed">
+              &ldquo;{form.statement.trim()}&rdquo;
+              <div className="mt-2 text-[10.5px] not-italic text-emerald-700 font-semibold flex items-center gap-1">
+                <Check className="size-3" />
+                <span>Verified submission received from endorser</span>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-md p-3.5 text-xs text-amber-800 leading-relaxed">
+              <span className="font-semibold block mb-0.5">Pending endorser statement</span>
+              No statement has been submitted yet. Share the link above with {form.facilitatorName.trim() || "your endorser"} to receive their recommendation.
+            </div>
+          )}
         </div>
       </div>
 
@@ -1653,7 +1736,7 @@ export function EditEndorsementModal({
             onClick={handleSave}
             className="bg-[#02183B] hover:bg-[#052659] text-white text-xs font-bold px-4 py-2.5 rounded-md transition cursor-pointer"
           >
-            Save endorsement
+            {isNew ? "Create request & copy link" : "Save endorser details"}
           </button>
         </div>
       </div>

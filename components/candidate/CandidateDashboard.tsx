@@ -6,11 +6,13 @@ import {
   AlertTriangle,
   Briefcase,
   Camera,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   ChevronUp,
   Code2,
+  Copy,
   FileText,
   GraduationCap,
   GripVertical,
@@ -66,9 +68,9 @@ const INITIAL_SKILLS = [
 ];
 
 const INITIAL_URLS: UrlsData = {
-  github: "https://github.com/",
-  portfolio: "",
-  linkedin: "",
+  github: "https://github.com/sasekani-m",
+  portfolio: "https://sasekani.dev",
+  linkedin: "https://linkedin.com/in/sasekani-m",
   extraUrls: [],
 };
 
@@ -135,9 +137,11 @@ const INITIAL_ENDORSEMENTS: EndorsementItem[] = [
     id: "end-1",
     facilitatorName: "Kabelo Molefe",
     organisation: "Shaper Academy",
-    relationship: "Facilitator",
+    relationship: "Program Manager",
     statement:
       "Sakhile actively contributes to team activities by completing assigned responsibilities and voluntarily assisting peers when additional support is needed.",
+    status: "submitted",
+    shareableLink: "https://talent.shaper.co.za/endorse/kabelo-molefe-shaper",
     feedback:
       "Please request an updated endorsement statement that matches your current profile name.",
   },
@@ -191,6 +195,29 @@ export default function CandidateDashboard() {
     useState<EndorsementItem[]>(INITIAL_ENDORSEMENTS);
   const [editingEndorsementId, setEditingEndorsementId] =
     useState<string>("end-1");
+  const [copiedEndorsementId, setCopiedEndorsementId] = useState<string | null>(
+    null
+  );
+
+  const handleCopyEndorsementLink = async (item: EndorsementItem) => {
+    const slug = (item.facilitatorName.trim() || "endorser")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-");
+    const shareableUrl =
+      item.shareableLink ||
+      `https://talent.shaper.co.za/endorse/${slug}-${item.id.replace("end-", "")}`;
+
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(shareableUrl);
+      }
+      setCopiedEndorsementId(item.id);
+      setTimeout(() => setCopiedEndorsementId(null), 2500);
+    } catch {
+      setCopiedEndorsementId(item.id);
+      setTimeout(() => setCopiedEndorsementId(null), 2500);
+    }
+  };
 
   // Drag-and-drop state indices
   const [draggedSkillIdx, setDraggedSkillIdx] = useState<number | null>(null);
@@ -509,8 +536,9 @@ export default function CandidateDashboard() {
       id: editingEndorsementId,
       facilitatorName: "",
       organisation: "",
-      relationship: "Facilitator",
+      relationship: "Program Manager",
       statement: "",
+      status: "pending",
     };
 
   // SVG Circle Readiness Ring math
@@ -1085,16 +1113,12 @@ export default function CandidateDashboard() {
                     {displayedUrls.length > 0 ? (
                       displayedUrls.map((entry, idx) => (
                         <div key={`${entry.label}-${idx}`}>
-                          {displayedUrls.length > 1 && (
-                            <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                              {entry.label}
-                            </div>
-                          )}
                           <input
                             type="url"
                             readOnly
                             onClick={() => setActiveModal("urls")}
                             value={entry.value}
+                            placeholder={`${entry.label} URL`}
                             className="w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-md px-3.5 py-2.5 text-xs text-slate-600 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#02183B]"
                           />
                         </div>
@@ -1649,7 +1673,16 @@ export default function CandidateDashboard() {
                           key={item.id}
                           className="bg-[#F4F6F9] rounded-md p-3.5 text-[11.5px] text-slate-600 leading-relaxed"
                         >
-                          <p>{item.statement}</p>
+                          {item.statement?.trim() ? (
+                            <p className="text-slate-700">{item.statement}</p>
+                          ) : (
+                            <div className="bg-[#FFFBEB] border border-[#FDE68A] text-amber-800 rounded-md p-2.5 text-xs">
+                              <span className="font-semibold block mb-0.5">
+                                Pending Endorsement Submission
+                              </span>
+                              Waiting for {item.facilitatorName} to submit their statement via the shareable link.
+                            </div>
+                          )}
                           <div className="mt-2.5 flex items-center justify-between gap-3 flex-wrap">
                             <p className="font-semibold text-[#1E3A5F]">
                               {item.facilitatorName} • {item.relationship}
@@ -1657,7 +1690,27 @@ export default function CandidateDashboard() {
                                 ? ` • ${item.organisation}`
                                 : ""}
                             </p>
-                            <div className="flex items-center gap-3.5">
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => handleCopyEndorsementLink(item)}
+                                className="text-[11px] font-semibold text-[#02183B] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                title="Copy shareable link for endorser"
+                              >
+                                {copiedEndorsementId === item.id ? (
+                                  <>
+                                    <Check className="size-3 text-emerald-600" />
+                                    <span className="text-emerald-700 font-bold">
+                                      Link copied!
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="size-3 text-slate-500" />
+                                    <span>Copy link</span>
+                                  </>
+                                )}
+                              </button>
                               <button
                                 type="button"
                                 onClick={() =>
@@ -1678,7 +1731,7 @@ export default function CandidateDashboard() {
                                 }}
                                 className="text-[11px] font-bold text-[#02183B] hover:underline cursor-pointer"
                               >
-                                Edit endorsement
+                                View link / details
                               </button>
                             </div>
                           </div>
