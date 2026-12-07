@@ -85,7 +85,7 @@ export default function ProjectsForm({ projects, talentId }: { projects: Project
                             </Button>
                         </div>
                     </Form>
-                    <div className="flex flex-col gap-3 col-span-2 overflow-y-scroll max-h-55 pr-5">
+                    <div className="flex flex-col gap-3 col-span-2 overflow-y-scroll max-h-75 pr-5">
                         {!projects.length && <div className="w-full text-sm text-gray-400 h-full flex items-center justify-center">No Projects</div>}
                         {projects?.toReversed().map(item => (
                          <ProjectCard key={item.id} item={item} />
